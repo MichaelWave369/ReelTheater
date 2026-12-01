@@ -1,3 +1,4 @@
+import {archiveGuideMarkup,mountArchiveGuide} from "./archive-guide.js";
 import { startArcade } from "./arcade.js";
 import {parseJellyfinServer} from "./jellyfin.js";
 import {SOURCES, SOURCE_CATEGORIES, findSources, parseFavoriteSourceIds} from "./sources.js";
@@ -23,6 +24,7 @@ const views = ["home", "quick", "watch", "live", "arcade", "library", "field", "
 const launchedAt = performance.now();
 let view = "home";
 let arcadeCleanup = null;
+let archiveCleanup = null;
 let localMediaUrl = null;
 let samplePlaying = false;
 let controllerWasConnected = false;
@@ -357,6 +359,7 @@ function watch() {
 function live() {
   return '<div class="page-heading"><div class="eyebrow">LIVE TV</div><h1>No dead channel buttons.</h1><p>This room is intentionally honest. There is no invented channel lineup and no unverified live feed behind the artwork.</p></div>' +
     '<div class="info-panel"><strong>REEL Commons is the source-discovery foundation.</strong><p>For now, this opens the existing REEL Commons project. A future rung can add verified official live-channel links, a clear availability monitor and authorized playlists. We will not pretend a site-directory link is a playable television stream.</p>' + reelLink("Open REEL Commons project ↗") + '</div>' +
+    archiveGuideMarkup() +
     '<div class="section-heading"><div><h2>Next integration</h2><p>Verified channel manifests, clear source labels, and device-tested playback.</p></div></div>' +
     '<div class="status-grid"><div class="status-block"><h3>Provider shortcuts</h3><p>Official destinations are available below. Their streams open in the provider’s own website or app.</p></div><div class="status-block"><h3>EPG / DVR</h3><p>Planned native-capability work; not available in this browser pilot.</p></div></div>' + sourceSection();
 }
@@ -697,7 +700,9 @@ const pages = {home, quick:quickPage, watch, live, arcade, library, field:()=>fi
 function render() {
   const redrawStarted=performance.now();
   if (arcadeCleanup) { arcadeCleanup(); arcadeCleanup = null; }
+  if (archiveCleanup) { archiveCleanup(); archiveCleanup = null; }
   main.innerHTML = pages[view]();
+  if(view==="live") archiveCleanup=mountArchiveGuide(document.getElementById("archive-guide"));
   document.querySelectorAll("#primary-nav [data-view]").forEach(el => {
     const selected = el.dataset.view === view;
     el.classList.toggle("active", selected);

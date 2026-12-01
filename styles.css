@@ -294,3 +294,11 @@ html[data-ui-mode="tv"] #health-first-frame{font-size:16px}
 html[data-ui-mode="tv"] .jellyfin-setup .portable-label input{font-size:18px;min-height:56px}
 html[data-ui-mode="tv"] .jellyfin-status{font-size:17px}
 @media(max-width:640px){.jellyfin-setup .actions .action{flex:1 1 100%;width:100%;text-align:center}}
+
+/* REEL Rewind: living-room guide; native buttons use existing spatial navigation. */
+.archive-guide{padding:clamp(12px,2vw,24px);margin:20px 0;border:1px solid #527c76;border-radius:14px;background:#102631;color:#effce9;min-width:0}
+.archive-screen{padding:clamp(12px,2vw,24px);margin:14px 0;border:1px solid #65968c;border-radius:10px;background:#183b42;overflow-wrap:anywhere}
+.archive-screen h3{font-size:clamp(1.4rem,3vw,2.4rem);margin:10px 0}.archive-screen p{margin:8px 0}
+.archive-stations{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin:15px 0}
+.archive-stations button{min-height:48px;text-align:left;white-space:normal}.archive-stations button[aria-pressed=true]{border:2px solid #baff95;background:#30574e;color:#fff}
+.archive-guide input{max-width:100%;min-width:0}.archive-guide .portable-label{overflow-wrap:anywhere}.archive-guide :focus-visible{outline:3px solid #baff95;outline-offset:2px}
