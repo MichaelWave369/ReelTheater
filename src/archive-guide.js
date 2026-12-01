@@ -1,3 +1,4 @@
+import {stationIdentity} from "./station-identity.js";
 // Browser-native compatibility implementation of REEL_ARCHIVE_GUIDE_V1.
 // Upstream ReelCommons revision e245b05f02ccad1ea6cb85c40551a110e22f0bf5. No media routes or authority.
 const MAX_TIME=4102444800000, DAY=86400000;
@@ -77,8 +78,8 @@ export function stepChannel(channel,direction){
 export function archiveGuideMarkup(){
   return '<section id="archive-guide" class="archive-guide" aria-label="Archive television guide">'+
     '<div class="eyebrow">REEL REWIND · BROADCAST369</div><h2>Archive television guide</h2><p>12 reserved stations · NOT ON AIR · Local planning only.</p>'+
-    '<div class="archive-screen"><strong id="archive-channel"></strong><h3 id="archive-current"></h3><p id="archive-next"></p><p id="archive-time"></p></div>'+
-    '<div class="actions"><button class="action secondary" data-archive-step="-1">CH −</button><button class="action secondary" data-archive-step="1">CH +</button><button class="action ghost" data-archive-random>Surprise me</button></div>'+
+    '<div class="archive-screen"><div id="archive-ident"></div><strong id="archive-channel"></strong><h3 id="archive-current"></h3><p id="archive-next"></p><p id="archive-time"></p></div>'+
+    '<div class="actions"><button class="action secondary" data-archive-step="-1">CH −</button><button class="action secondary" data-archive-step="1">CH +</button><button class="action ghost" data-archive-random>Surprise me</button><button class="action ghost" data-archive-crt aria-pressed="false">CRT texture: Off</button></div>'+
     '<div class="archive-stations" role="group" aria-label="Archive stations">'+STATIONS.map(s=>'<button class="action secondary" data-archive-channel="'+s.channel+'" aria-pressed="false">CH '+String(s.channel).padStart(3,'0')+' · '+s.name+'</button>').join('')+'</div>'+
     '<label class="portable-label" for="archive-file">Inspect local REEL guide bundle (JSON, max 1 MiB)<input id="archive-file" type="file" accept=".json,application/json"></label>'+
     '<button class="action ghost" data-archive-clear>Clear local plan</button><p id="archive-notice" role="status"></p>'+
@@ -86,11 +87,25 @@ export function archiveGuideMarkup(){
 }
 export function mountArchiveGuide(root){
   if(!root)return ()=>{};
-  let channel=51,session=null,token=0,active=true;
+  let channel=51,session=null,token=0,active=true,crt=false,lastIdentity=null;
   const byId=id=>root.querySelector('#'+id);
   const labels={empty:'Not programmed',blocked:'Review blocked','outside-window':'Outside plan window',planned:'Local plan only'};
   function refresh(){
     const station=STATIONS.find(s=>s.channel===channel),row=guideRow(session,channel,Date.now());
+    const identity=stationIdentity(channel), host=byId('archive-ident');
+    if(identity && lastIdentity!==channel){
+      const card=document.createElement('div');card.className='reel-station-ident';
+      card.style.setProperty('--station-accent',identity.accent);
+      for(const [tag,cls,value] of [['span','reel-ident-kicker','REEL / STATION ID PREVIEW'],['span','reel-ident-symbol',identity.symbol],['b','',identity.wordmark],['span','',identity.tagline]]){
+        const el=document.createElement(tag);el.className=cls;el.textContent=value;
+        if(cls==='reel-ident-symbol')el.setAttribute('aria-hidden','true');
+        card.append(el);
+      }
+      host.replaceChildren(card);lastIdentity=channel;
+    }
+    host.firstElementChild?.classList.toggle('reel-station-crt',crt);
+    const toggle=root.querySelector('[data-archive-crt]');
+    toggle.setAttribute('aria-pressed',String(crt));toggle.textContent='CRT texture: '+(crt?'On':'Off');
     byId('archive-channel').textContent='CH '+String(channel).padStart(3,'0')+' / '+station.name+' / '+labels[row.status];
     byId('archive-current').textContent=row.current??'No scheduled program';
     byId('archive-next').textContent='NEXT: '+(row.next??'Not scheduled');
@@ -100,6 +115,7 @@ export function mountArchiveGuide(root){
   function clear(){token++;session=null;byId('archive-notice').textContent='';refresh();}
   function click(event){
     const b=event.target.closest('button');if(!b)return;
+    if(b.hasAttribute('data-archive-crt')){crt=!crt;refresh();return;}
     if(b.hasAttribute('data-archive-clear')){clear();return;}
     if(b.hasAttribute('data-archive-channel'))channel=Number(b.dataset.archiveChannel);
     else if(b.hasAttribute('data-archive-step'))channel=stepChannel(channel,Number(b.dataset.archiveStep));
